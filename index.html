@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Discovery+</title>
+<style>
+  :root{
+    --bg:#ffffff; --fg:#111; --card:#f1f1f1; --accent-start:#000A61; --accent-end:#00129B;
+  }
+  body{margin:0;font-family:Arial,system-ui,-apple-system; background:var(--bg); color:var(--fg); transition:background .18s,color .18s;}
+  body.dark{--bg:#0f1113;--fg:#eaeaea;--card:#1f1f22;}
+  .topbar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:linear-gradient(90deg,var(--accent-start),var(--accent-end));color:#fff;z-index:30}
+  .topbar .left{font-weight:700}
+  .controls{display:flex;gap:12px;align-items:center}
+  .controls label{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:14px}
+  .container{max-width:1200px;margin:86px auto 40px;padding:0 16px}
+  .player-wrap{background:var(--card);border-radius:10px;padding:12px;box-shadow:0 8px 20px rgba(0,0,0,.08);margin-bottom:18px}
+  #player{width:100%;aspect-ratio:16/9;border-radius:8px;border:0}
+  .channel-bar{display:flex;align-items:center;gap:12px;margin-top:8px;background:var(--card);padding:8px 12px;border-radius:8px;box-shadow:0 4px 10px rgba(0,0,0,.05);}
+  .channel-bar img{border-radius:50%;width:48px;height:48px;object-fit:cover}
+  .channel-info{flex:1;display:flex;flex-direction:column;}
+  .channel-name{font-weight:700;font-size:14px;}
+  .video-views{font-size:12px;color:rgba(0,0,0,.6);}
+  .video-desc{font-size:13px;color:rgba(0,0,0,.8);margin-top:4px;max-height:48px;overflow:hidden;text-overflow:ellipsis;}
+  body.dark .video-views{color:rgba(255,255,255,.6);}
+  body.dark .video-desc{color:rgba(255,255,255,.8);}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .thumb{background:var(--card);border-radius:8px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;box-shadow:0 6px 14px rgba(0,0,0,.06);transition:transform .12s}
+  .thumb:hover{transform:scale(1.03)}
+  .thumb img{width:100%;height:auto;display:block;aspect-ratio:16/9;object-fit:cover}
+  .thumb .t{padding:8px;font-weight:700;font-size:13px;color:var(--fg)}
+  body.dark .thumb .t{color:var(--fg);}
+  @media (max-width:600px){
+    .topbar{padding:10px}
+    .controls label{font-size:13px}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="left">Discovery+</div>
+  <div class="controls">
+    <label><input type="checkbox" id="darkToggle"> Dark</label>
+  </div>
+</div>
+
+<main class="container">
+  <section class="player-wrap">
+    <iframe id="player" src="about:blank" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    <div class="channel-bar">
+      <img id="channelProfile" src="https://i.imgur.com/OwphEKv.png" alt="Profile">
+      <div class="channel-info">
+        <div class="channel-name" id="channelName">No video selected</div>
+        <div class="video-views" id="viewsCount"></div>
+        <div class="video-desc" id="videoDesc"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="video-list-area"></section>
+</main>
+
+<script>
+const API_KEY = 'AIzaSyA1Xv4cKQjgS6uvAZZ4ysIDBpHWwUWeksA';
+
+const videos = [
+  {url:"https://www.youtube.com/live/fWGuyxBcwT8?si=Hnh454V0nakdi7we", title:"Video 1"},
+  {url:"https://www.youtube.com/live/d73YaaUEN8w?si=Xu59ftCR5g2L0NzL", title:"Video 2"},
+  {url:"https://www.youtube.com/live/HVeqTuRkQEw?si=nGcB50RQ-Cjkmxt0", title:"Video 3"},
+  {url:"https://www.youtube.com/live/ixdi6A2qNlk?si=_ue_8dsYyFZiuPdT", title:"Video 4"},
+  {url:"https://www.youtube.com/live/VDFIC2kyLys?si=W-CMWwJIkRbUqUgp", title:"Video 5"},
+  {url:"https://www.youtube.com/live/k907juHTJ-w?si=y5w5nNAPNfX-sFZ8", title:"Video 6"},
+  {url:"https://www.youtube.com/live/FOlQGXgRxjg?si=nRhz5Zr8gy6MbZ2l", title:"Video 7"},
+  {url:"https://www.youtube.com/live/zOufZpRwsO8?si=P2HL0DXfsD7lU2RK", title:"Video 8"},
+  {url:"https://www.youtube.com/live/O3QZ0CPobgc?si=evEV2n0tjtyPJ6ii", title:"Video 9"},
+  {url:"https://www.youtube.com/live/Ay1zBxiqGXQ?si=EXrp7wEdF9q-7oD9", title:"Video 10"},
+  {url:"https://www.youtube.com/live/8fzZ1K7O1_o?si=43BLiamZkg161cct", title:"Video 11"},
+  {url:"https://www.youtube.com/live/5re8tXr07ag?si=5yLQMbTKmla2twxG", title:"Video 12"},
+  {url:"https://www.youtube.com/live/z34UJv5vxE8?si=rTxjZ5K7ZBh3-Nnt", title:"Video 13"},
+  {url:"https://www.youtube.com/live/pmqtd8TAWlc?si=HExR7pb5BzGVar7j", title:"Video 14"},
+  {url:"https://www.youtube.com/live/lfQRTXmMIgI?si=qNaKRGy1f9_mh-ia", title:"Video 15"},
+  {url:"https://www.youtube.com/live/y53Du32fKsA?si=_q3BW8_5sQP2GZ5k", title:"Video 16"},
+  {url:"https://www.youtube.com/live/ROIZAw_xamU?si=u90lswiaIk26INRG", title:"Video 17"},
+  {url:"https://www.youtube.com/live/r9jhzkwBlwQ?si=DFTNuVXuj6qonEhh", title:"Video 18"},
+  {url:"https://www.youtube.com/live/mcwjypzfpOY?si=pJQRMrrToddsBJ8U", title:"Video 19"},
+  {url:"https://www.youtube.com/live/QyCuzFYJ-co?si=XiS7ZZFp1RGz0Gsb", title:"Video 20"},
+  {url:"https://www.youtube.com/live/gppkOwONArw?si=3CNg3vIW6ZiC9C3N", title:"Video 21"},
+  {url:"https://www.youtube.com/live/Y2twD3C3Kn0?si=1sS6Vq1LFEDpJtxs", title:"Video 22"},
+  {url:"https://www.youtube.com/live/ughY59mH3nQ?si=IXcca8RvhMGBvvN9", title:"Video 23"}
+];
+
+function extractID(url){
+  if(!url) return '';
+  url = String(url).trim();
+  let m = url.match(/(?:v=|\/v\/|youtu\.be\/|embed\/|\/live\/)([A-Za-z0-9_\-]{6,})/);
+  return m && m[1] ? m[1] : url.split('?')[0];
+}
+
+const listArea = document.getElementById('video-list-area');
+const player = document.getElementById('player');
+const channelProfile = document.getElementById('channelProfile');
+const channelName = document.getElementById('channelName');
+const viewsCount = document.getElementById('viewsCount');
+const videoDesc = document.getElementById('videoDesc');
+const darkToggle = document.getElementById('darkToggle');
+
+function makeThumb(id,title,url){
+  const div = document.createElement('div');
+  div.className = 'thumb';
+  const img = document.createElement('img');
+  img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  img.alt = title;
+  const t = document.createElement('div');
+  t.className = 't';
+  t.textContent = title;
+  div.appendChild(img);
+  div.appendChild(t);
+  div.onclick = ()=> loadToPlayer(id,title,url);
+  return div;
+}
+
+function render(){
+  listArea.innerHTML = '';
+  const g = document.createElement('div');
+  g.className = 'grid';
+  videos.forEach(item=>{
+    const id = extractID(item.url);
+    g.appendChild(makeThumb(id,item.title,item.url));
+  });
+  listArea.appendChild(g);
+}
+
+async function loadToPlayer(id,title,url){
+  channelName.textContent = title;
+  videoDesc.textContent = 'Loading info...';
+  viewsCount.textContent = '';
+  channelProfile.src = 'https://i.imgur.com/OwphEKv.png';
+  player.src = `https://www.youtube.com/embed/${id}?autoplay=1&rel=0`;
+
+  try{
+    const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${id}&key=${API_KEY}`);
+    const data = await res.json();
+    if(data.items && data.items.length){
+      const video = data.items[0];
+      channelName.textContent = video.snippet.channelTitle || title;
+      videoDesc.textContent = video.snippet.description || '';
+      viewsCount.textContent = video.statistics && video.statistics.viewCount ? parseInt(video.statistics.viewCount).toLocaleString() + ' views' : '';
+
+      if(video.snippet.channelId){
+        const chRes = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${video.snippet.channelId}&key=${API_KEY}`);
+        const chData = await chRes.json();
+        if(chData.items && chData.items.length){
+          channelProfile.src = chData.items[0].snippet.thumbnails.default.url;
+        }
+      }
+    } else {
+      videoDesc.textContent = '';
+    }
+  } catch(e){
+    console.error(e);
+    videoDesc.textContent = '';
+  }
+}
+
+darkToggle.addEventListener('change', e => document.body.classList.toggle('dark', e.target.checked));
+
+function init(){
+  if(videos.length){
+    const first = videos[0];
+    loadToPlayer(extractID(first.url), first.title, first.url);
+  }
+  render();
+}
+
+window.discoveryPlus = {render, loadToPlayer, videos};
+init();
+</script>
+
+</body>
+</html>
