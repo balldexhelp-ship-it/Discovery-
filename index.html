@@ -13,10 +13,12 @@
   .topbar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:linear-gradient(90deg,var(--accent-start),var(--accent-end));color:#fff;z-index:30}
   .topbar .left{font-weight:700}
   .controls{display:flex;gap:12px;align-items:center}
-  .controls label{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:14px}
+  .controls label, .controls button{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:14px;background:#fff;border:none;border-radius:4px;padding:4px 8px;color:#000}
+  .controls button:hover{opacity:.85}
   .container{max-width:1200px;margin:86px auto 40px;padding:0 16px}
-  .player-wrap{background:var(--card);border-radius:10px;padding:12px;box-shadow:0 8px 20px rgba(0,0,0,.08);margin-bottom:18px}
-  #player{width:100%;aspect-ratio:16/9;border-radius:8px;border:0}
+  .player-wrap{background:var(--card);border-radius:10px;padding:12px;box-shadow:0 8px 20px rgba(0,0,0,.08);margin-bottom:18px;position:relative}
+  #player{width:100%;aspect-ratio:16/9;border-radius:8px;border:0;background:#000}
+  .player-message{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;display:none;}
   .channel-bar{display:flex;align-items:center;gap:12px;margin-top:8px;background:var(--card);padding:8px 12px;border-radius:8px;box-shadow:0 4px 10px rgba(0,0,0,.05);}
   .channel-bar img{border-radius:50%;width:48px;height:48px;object-fit:cover}
   .channel-info{flex:1;display:flex;flex-direction:column;}
@@ -33,7 +35,7 @@
   body.dark .thumb .t{color:var(--fg);}
   @media (max-width:600px){
     .topbar{padding:10px}
-    .controls label{font-size:13px}
+    .controls label, .controls button{font-size:13px}
   }
 </style>
 </head>
@@ -43,12 +45,14 @@
   <div class="left">Discovery+</div>
   <div class="controls">
     <label><input type="checkbox" id="darkToggle"> Dark</label>
+    <button id="checkLive">Check Live Stream</button>
   </div>
 </div>
 
 <main class="container">
   <section class="player-wrap">
     <iframe id="player" src="about:blank" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    <div class="player-message" id="playerMessage">WAN is not on right now!</div>
     <div class="channel-bar">
       <img id="channelProfile" src="https://i.imgur.com/OwphEKv.png" alt="Profile">
       <div class="channel-info">
@@ -66,45 +70,47 @@
 const API_KEY = 'AIzaSyA1Xv4cKQjgS6uvAZZ4ysIDBpHWwUWeksA';
 
 const videos = [
-  {url:"https://www.youtube.com/live/fWGuyxBcwT8?si=Hnh454V0nakdi7we", title:"Video 1"},
-  {url:"https://www.youtube.com/live/d73YaaUEN8w?si=Xu59ftCR5g2L0NzL", title:"Video 2"},
-  {url:"https://www.youtube.com/live/HVeqTuRkQEw?si=nGcB50RQ-Cjkmxt0", title:"Video 3"},
-  {url:"https://www.youtube.com/live/ixdi6A2qNlk?si=_ue_8dsYyFZiuPdT", title:"Video 4"},
-  {url:"https://www.youtube.com/live/VDFIC2kyLys?si=W-CMWwJIkRbUqUgp", title:"Video 5"},
-  {url:"https://www.youtube.com/live/k907juHTJ-w?si=y5w5nNAPNfX-sFZ8", title:"Video 6"},
-  {url:"https://www.youtube.com/live/FOlQGXgRxjg?si=nRhz5Zr8gy6MbZ2l", title:"Video 7"},
-  {url:"https://www.youtube.com/live/zOufZpRwsO8?si=P2HL0DXfsD7lU2RK", title:"Video 8"},
-  {url:"https://www.youtube.com/live/O3QZ0CPobgc?si=evEV2n0tjtyPJ6ii", title:"Video 9"},
-  {url:"https://www.youtube.com/live/Ay1zBxiqGXQ?si=EXrp7wEdF9q-7oD9", title:"Video 10"},
-  {url:"https://www.youtube.com/live/8fzZ1K7O1_o?si=43BLiamZkg161cct", title:"Video 11"},
-  {url:"https://www.youtube.com/live/5re8tXr07ag?si=5yLQMbTKmla2twxG", title:"Video 12"},
-  {url:"https://www.youtube.com/live/z34UJv5vxE8?si=rTxjZ5K7ZBh3-Nnt", title:"Video 13"},
-  {url:"https://www.youtube.com/live/pmqtd8TAWlc?si=HExR7pb5BzGVar7j", title:"Video 14"},
-  {url:"https://www.youtube.com/live/lfQRTXmMIgI?si=qNaKRGy1f9_mh-ia", title:"Video 15"},
-  {url:"https://www.youtube.com/live/y53Du32fKsA?si=_q3BW8_5sQP2GZ5k", title:"Video 16"},
-  {url:"https://www.youtube.com/live/ROIZAw_xamU?si=u90lswiaIk26INRG", title:"Video 17"},
-  {url:"https://www.youtube.com/live/r9jhzkwBlwQ?si=DFTNuVXuj6qonEhh", title:"Video 18"},
-  {url:"https://www.youtube.com/live/mcwjypzfpOY?si=pJQRMrrToddsBJ8U", title:"Video 19"},
-  {url:"https://www.youtube.com/live/QyCuzFYJ-co?si=XiS7ZZFp1RGz0Gsb", title:"Video 20"},
-  {url:"https://www.youtube.com/live/gppkOwONArw?si=3CNg3vIW6ZiC9C3N", title:"Video 21"},
-  {url:"https://www.youtube.com/live/Y2twD3C3Kn0?si=1sS6Vq1LFEDpJtxs", title:"Video 22"},
-  {url:"https://www.youtube.com/live/ughY59mH3nQ?si=IXcca8RvhMGBvvN9", title:"Video 23"}
+  {url:"https://www.youtube.com/live/fWGuyxBcwT8?si=Hnh454V0nakdi7we"},
+  {url:"https://www.youtube.com/live/d73YaaUEN8w?si=Xu59ftCR5g2L0NzL"},
+  {url:"https://www.youtube.com/live/HVeqTuRkQEw?si=nGcB50RQ-Cjkmxt0"},
+  {url:"https://www.youtube.com/live/ixdi6A2qNlk?si=_ue_8dsYyFZiuPdT"},
+  {url:"https://www.youtube.com/live/VDFIC2kyLys?si=W-CMWwJIkRbUqUgp"},
+  {url:"https://www.youtube.com/live/k907juHTJ-w?si=y5w5nNAPNfX-sFZ8"},
+  {url:"https://www.youtube.com/live/FOlQGXgRxjg?si=nRhz5Zr8gy6MbZ2l"},
+  {url:"https://www.youtube.com/live/zOufZpRwsO8?si=P2HL0DXfsD7lU2RK"},
+  {url:"https://www.youtube.com/live/O3QZ0CPobgc?si=evEV2n0tjtyPJ6ii"},
+  {url:"https://www.youtube.com/live/Ay1zBxiqGXQ?si=EXrp7wEdF9q-7oD9"},
+  {url:"https://www.youtube.com/live/8fzZ1K7O1_o?si=43BLiamZkg161cct"},
+  {url:"https://www.youtube.com/live/5re8tXr07ag?si=5yLQMbTKmla2twxG"},
+  {url:"https://www.youtube.com/live/z34UJv5vxE8?si=rTxjZ5K7ZBh3-Nnt"},
+  {url:"https://www.youtube.com/live/pmqtd8TAWlc?si=HExR7pb5BzGVar7j"},
+  {url:"https://www.youtube.com/live/lfQRTXmMIgI?si=qNaKRGy1f9_mh-ia"},
+  {url:"https://www.youtube.com/live/y53Du32fKsA?si=_q3BW8_5sQP2GZ5k"},
+  {url:"https://www.youtube.com/live/ROIZAw_xamU?si=u90lswiaIk26INRG"},
+  {url:"https://www.youtube.com/live/r9jhzkwBlwQ?si=DFTNuVXuj6qonEhh"},
+  {url:"https://www.youtube.com/live/mcwjypzfpOY?si=pJQRMrrToddsBJ8"},
+  {url:"https://www.youtube.com/live/QyCuzFYJ-co?si=XiS7ZZFp1RGz0Gsb"},
+  {url:"https://www.youtube.com/live/gppkOwONArw?si=3CNg3vIW6ZiC9C3N"},
+  {url:"https://www.youtube.com/live/Y2twD3C3Kn0?si=1sS6Vq1LFEDpJtxs"},
+  {url:"https://www.youtube.com/live/ughY59mH3nQ?si=IXcca8RvhMGBvvN9"}
 ];
-
-function extractID(url){
-  if(!url) return '';
-  url = String(url).trim();
-  let m = url.match(/(?:v=|\/v\/|youtu\.be\/|embed\/|\/live\/)([A-Za-z0-9_\-]{6,})/);
-  return m && m[1] ? m[1] : url.split('?')[0];
-}
 
 const listArea = document.getElementById('video-list-area');
 const player = document.getElementById('player');
+const playerMessage = document.getElementById('playerMessage');
 const channelProfile = document.getElementById('channelProfile');
 const channelName = document.getElementById('channelName');
 const viewsCount = document.getElementById('viewsCount');
 const videoDesc = document.getElementById('videoDesc');
 const darkToggle = document.getElementById('darkToggle');
+const checkLiveBtn = document.getElementById('checkLive');
+
+function extractID(url){
+  if(!url) return '';
+  url = String(url).trim();
+  let m = url.match(/(?:v=|\/v\/|youtu\.be\/|embed\/)([A-Za-z0-9_\-]{6,})/);
+  return m && m[1] ? m[1] : url.split('?')[0];
+}
 
 function makeThumb(id,title,url){
   const div = document.createElement('div');
@@ -121,18 +127,8 @@ function makeThumb(id,title,url){
   return div;
 }
 
-function render(){
-  listArea.innerHTML = '';
-  const g = document.createElement('div');
-  g.className = 'grid';
-  videos.forEach(item=>{
-    const id = extractID(item.url);
-    g.appendChild(makeThumb(id,item.title,item.url));
-  });
-  listArea.appendChild(g);
-}
-
 async function loadToPlayer(id,title,url){
+  playerMessage.style.display='none';
   channelName.textContent = title;
   videoDesc.textContent = 'Loading info...';
   viewsCount.textContent = '';
@@ -147,7 +143,6 @@ async function loadToPlayer(id,title,url){
       channelName.textContent = video.snippet.channelTitle || title;
       videoDesc.textContent = video.snippet.description || '';
       viewsCount.textContent = video.statistics && video.statistics.viewCount ? parseInt(video.statistics.viewCount).toLocaleString() + ' views' : '';
-
       if(video.snippet.channelId){
         const chRes = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${video.snippet.channelId}&key=${API_KEY}`);
         const chData = await chRes.json();
@@ -164,19 +159,82 @@ async function loadToPlayer(id,title,url){
   }
 }
 
-darkToggle.addEventListener('change', e => document.body.classList.toggle('dark', e.target.checked));
-
-function init(){
-  if(videos.length){
-    const first = videos[0];
-    loadToPlayer(extractID(first.url), first.title, first.url);
-  }
-  render();
+function renderList(){
+  listArea.innerHTML='';
+  const g = document.createElement('div');
+  g.className='grid';
+  videos.forEach(v=>{
+    const id=extractID(v.url);
+    g.appendChild(makeThumb(id,'Loading...',v.url));
+  });
+  listArea.appendChild(g);
+  fetchVideoTitles();
 }
 
-window.discoveryPlus = {render, loadToPlayer, videos};
-init();
-</script>
+// Fetch real video titles for thumbnails
+async function fetchVideoTitles(){
+  for(const v of videos){
+    const id=extractID(v.url);
+    try{
+      const res=await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${id}&key=${API_KEY}`);
+      const data=await res.json();
+      if(data.items && data.items.length){
+        const title=data.items[0].snippet.title;
+        document.querySelectorAll('.thumb img').forEach(img=>{
+          if(img.src.includes(id)) img.nextSibling.textContent=title;
+        });
+      }
+    }catch(e){console.error(e);}
+  }
+}
 
+// Load first video if no live
+function loadFirstVideo(){
+  if(videos.length){
+    const first = videos[0];
+    loadToPlayer(extractID(first.url),'Loading...',first.url);
+  }
+}
+
+// Check live stream button
+checkLiveBtn.addEventListener('click',async()=>{
+  const channelHandle='@astral7002';
+  try{
+    // 1. Get channel ID
+    const chRes=await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&forUsername=${channelHandle}&key=${API_KEY}`);
+    const chData=await chRes.json();
+    if(!chData.items || !chData.items.length){
+      alert('Channel not found'); return;
+    }
+    const channelId=chData.items[0].id;
+
+    // 2. Search for live video with "wan" or "wwan"
+    const liveRes=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&type=video&eventType=live&q=wan|wwan&order=date&maxResults=1&key=${API_KEY}`);
+    const liveData=await liveRes.json();
+
+    if(liveData.items && liveData.items.length){
+      const liveVideo=liveData.items[0];
+      loadToPlayer(liveVideo.id.videoId,liveVideo.snippet.title,`https://youtu.be/${liveVideo.id.videoId}`);
+    } else {
+      // Show black screen message
+      player.src='about:blank';
+      playerMessage.style.display='flex';
+      channelName.textContent='';
+      videoDesc.textContent='';
+      viewsCount.textContent='';
+      channelProfile.src='https://i.imgur.com/OwphEKv.png';
+    }
+
+  }catch(e){console.error(e);}
+});
+
+darkToggle.addEventListener('change',e=>document.body.classList.toggle('dark',e.target.checked));
+
+// Initialize
+window.addEventListener('DOMContentLoaded',()=>{
+  renderList();
+  loadFirstVideo();
+});
+</script>
 </body>
 </html>
