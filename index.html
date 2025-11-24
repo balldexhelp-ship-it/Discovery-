@@ -10,15 +10,70 @@
   }
   body{margin:0;font-family:Arial,system-ui,-apple-system; background:var(--bg); color:var(--fg); transition:background .18s,color .18s;}
   body.dark{--bg:#0f1113;--fg:#eaeaea;--card:#1f1f22;}
-  .topbar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:linear-gradient(90deg,var(--accent-start),var(--accent-end));color:#fff;z-index:30}
+  
+  .topbar{
+    position:fixed;
+    top:0;
+    left:0;
+    right:0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:12px 18px;
+    background:linear-gradient(90deg,var(--accent-start),var(--accent-end));
+    color:#fff;
+    z-index:30;
+    flex-wrap:wrap;
+  }
+  
   .topbar .left{font-weight:700}
-  .controls{display:flex;gap:12px;align-items:center}
-  .controls label, .controls button{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:14px;background:#fff;border:none;border-radius:4px;padding:4px 8px;color:#000}
-  .controls button:hover{opacity:.85}
+  
+  .controls{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  
+  .controls label, .controls button{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    cursor:pointer;
+    font-weight:600;
+    font-size:14px;
+    background:#fff;
+    border:none;
+    border-radius:6px;
+    padding:6px 14px;
+    color:#000;
+  }
+  
+  .controls button:hover{opacity:.85;}
+  
   .container{max-width:1200px;margin:86px auto 40px;padding:0 16px}
+  
   .player-wrap{background:var(--card);border-radius:10px;padding:12px;box-shadow:0 8px 20px rgba(0,0,0,.08);margin-bottom:18px;position:relative}
+  
   #player{width:100%;aspect-ratio:16/9;border-radius:8px;border:0;background:#000}
-  .player-message{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;display:none;}
+  
+  .player-message{
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#fff;
+    font-weight:700;
+    font-size:18px;
+    display:none;
+    background:#000;
+    border-radius:8px;
+  }
+  
   .channel-bar{display:flex;align-items:center;gap:12px;margin-top:8px;background:var(--card);padding:8px 12px;border-radius:8px;box-shadow:0 4px 10px rgba(0,0,0,.05);}
   .channel-bar img{border-radius:50%;width:48px;height:48px;object-fit:cover}
   .channel-info{flex:1;display:flex;flex-direction:column;}
@@ -33,6 +88,7 @@
   .thumb img{width:100%;height:auto;display:block;aspect-ratio:16/9;object-fit:cover}
   .thumb .t{padding:8px;font-weight:700;font-size:13px;color:var(--fg)}
   body.dark .thumb .t{color:var(--fg);}
+  
   @media (max-width:600px){
     .topbar{padding:10px}
     .controls label, .controls button{font-size:13px}
@@ -171,7 +227,6 @@ function renderList(){
   fetchVideoTitles();
 }
 
-// Fetch real video titles for thumbnails
 async function fetchVideoTitles(){
   for(const v of videos){
     const id=extractID(v.url);
@@ -188,7 +243,6 @@ async function fetchVideoTitles(){
   }
 }
 
-// Load first video if no live
 function loadFirstVideo(){
   if(videos.length){
     const first = videos[0];
@@ -196,11 +250,9 @@ function loadFirstVideo(){
   }
 }
 
-// Check live stream button
 checkLiveBtn.addEventListener('click',async()=>{
   const channelHandle='@astral7002';
   try{
-    // 1. Get channel ID
     const chRes=await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&forUsername=${channelHandle}&key=${API_KEY}`);
     const chData=await chRes.json();
     if(!chData.items || !chData.items.length){
@@ -208,7 +260,6 @@ checkLiveBtn.addEventListener('click',async()=>{
     }
     const channelId=chData.items[0].id;
 
-    // 2. Search for live video with "wan" or "wwan"
     const liveRes=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&type=video&eventType=live&q=wan|wwan&order=date&maxResults=1&key=${API_KEY}`);
     const liveData=await liveRes.json();
 
@@ -216,7 +267,6 @@ checkLiveBtn.addEventListener('click',async()=>{
       const liveVideo=liveData.items[0];
       loadToPlayer(liveVideo.id.videoId,liveVideo.snippet.title,`https://youtu.be/${liveVideo.id.videoId}`);
     } else {
-      // Show black screen message
       player.src='about:blank';
       playerMessage.style.display='flex';
       channelName.textContent='';
@@ -230,7 +280,6 @@ checkLiveBtn.addEventListener('click',async()=>{
 
 darkToggle.addEventListener('change',e=>document.body.classList.toggle('dark',e.target.checked));
 
-// Initialize
 window.addEventListener('DOMContentLoaded',()=>{
   renderList();
   loadFirstVideo();
